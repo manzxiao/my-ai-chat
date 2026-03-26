@@ -11,7 +11,7 @@ export function FloatingToggle({ open, onClick }: FloatingToggleProps) {
     <Button
       onClick={onClick}
       size="icon"
-      className="fixed bottom-6 right-6 z-50 size-12 rounded-full shadow-lg"
+      className="fixed bottom-4 right-4 z-50 size-12 rounded-full shadow-lg"
       aria-label={open ? 'Close assistant' : 'Open assistant'}
     >
       {open ? (

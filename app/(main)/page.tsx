@@ -1,11 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { ChatPanel } from './components/chat/ChatPanel';
-import { FloatingToggle } from './components/chat/FloatingToggle';
-import type { QuickAction } from './lib/types';
+import { ChatWidget } from '@/app/components/chat';
 
-const quickActions: QuickAction[] = [
+const quickActions = [
   { label: 'Generate CSV', prompt: 'Generate a CSV file from the current data' },
   { label: 'Create List From Jira', prompt: 'Create a list from Jira tickets' },
   { label: 'Add Item To List', prompt: 'Add a new item to the list' },
@@ -13,8 +10,6 @@ const quickActions: QuickAction[] = [
 ];
 
 export default function Page() {
-  const [open, setOpen] = useState(false);
-
   return (
     <div className="min-h-screen p-8">
       <h1 className="text-2xl font-bold mb-4">My App</h1>
@@ -22,8 +17,7 @@ export default function Page() {
         Click the button in the bottom-right corner to open the assistant.
       </p>
 
-      <FloatingToggle open={open} onClick={() => setOpen(o => !o)} />
-      <ChatPanel open={open} quickActions={quickActions} />
+      <ChatWidget quickActions={quickActions} />
     </div>
   );
 }

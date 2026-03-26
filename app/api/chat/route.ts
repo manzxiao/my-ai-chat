@@ -1,9 +1,8 @@
-import { streamText, UIMessage, convertToModelMessages, tool, generateText, stepCountIs } from "ai";
+import { streamText, UIMessage, convertToModelMessages, stepCountIs } from "ai";
 import { createVertex } from "@ai-sdk/google-vertex";
 import { createVertexAnthropic } from "@ai-sdk/google-vertex/anthropic";
-import { type GoogleLanguageModelOptions } from "@ai-sdk/google";
 
-import { z } from "zod";
+import { getToolsForStream } from "@/app/lib/tools/registry";
 
 // Load Google Cloud credentials from environment variables or JSON file
 function loadGoogleCredentials() {
@@ -81,75 +80,11 @@ const vertexAnthropic = createVertexAnthropic(sharedConfig);
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
 
-  // const result = streamText({
-  //   // model: vertex("gemini-3-flash-preview"),
-  //   model: vertexAnthropic("claude-haiku-4-5@20251001"),
-  //   messages: await convertToModelMessages(messages),
-  //   tools: {
-  //     weather: tool({
-  //       description: "Get the weather in a location (fahrenheit)",
-  //       inputSchema: z.object({
-  //         location: z.string().describe("The location to get the weather for"),
-  //       }),
-  //       execute: async ({ location }) => {
-  //         const temperature = Math.round(Math.random() * (90 - 32) + 32);
-  //         return {
-  //           location,
-  //           temperature,
-  //         };
-  //       },
-  //     }),
-  //   },
-  // });
-  // return result.toUIMessageStreamResponse();
-
-  // const result = streamText({
-  //   model: vertex("gemini-3-flash-preview"), // Or other supported model via Vertex
-  //   providerOptions: {
-  //     vertex: {
-  //       thinkingConfig: {
-  //         includeThoughts: true,
-  //         // thinkingBudget: 2048, // Optional
-  //       },
-  //     } satisfies GoogleLanguageModelOptions,
-  //   },
-  //   prompt: "Explain quantum computing in simple terms.",
-  // });
-
-  // return result.toUIMessageStreamResponse();
-
   const result = streamText({
     model: vertex("gemini-3-flash-preview"),
     messages: await convertToModelMessages(messages),
     stopWhen: stepCountIs(5),
-    tools: {
-      weather: tool({
-        description: "Get the weather in a location (fahrenheit)",
-        inputSchema: z.object({
-          location: z.string().describe("The location to get the weather for"),
-        }),
-        needsApproval: true,
-        execute: async ({ location }) => {
-          const temperature = Math.round(Math.random() * (90 - 32) + 32);
-          return {
-            location,
-            temperature,
-          };
-        },
-      }),
-      convertFahrenheitToCelsius: tool({
-        description: "Convert a temperature in fahrenheit to celsius",
-        inputSchema: z.object({
-          temperature: z.number().describe("The temperature in fahrenheit to convert"),
-        }),
-        execute: async ({ temperature }) => {
-          const celsius = Math.round((temperature - 32) * (5 / 9));
-          return {
-            celsius,
-          };
-        },
-      }),
-    },
+    tools: getToolsForStream(),
   });
 
   return result.toUIMessageStreamResponse();

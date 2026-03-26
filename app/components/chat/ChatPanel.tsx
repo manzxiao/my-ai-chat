@@ -46,9 +46,10 @@ import { QuickActions } from './QuickActions';
 interface ChatPanelProps {
   open: boolean;
   quickActions?: QuickAction[];
+  embed?: boolean;
 }
 
-export function ChatPanel({ open, quickActions = [] }: ChatPanelProps) {
+export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelProps) {
   const {
     sessions,
     activeSessionId,
@@ -118,11 +119,14 @@ export function ChatPanel({ open, quickActions = [] }: ChatPanelProps) {
 
   const isStreaming = status === 'streaming' || status === 'submitted';
 
+  if (!open) return null;
+
   return (
     <div
-      className={`fixed top-0 right-0 h-full w-[400px] bg-background border-l border-border shadow-xl z-40 flex flex-col transition-transform duration-300 ${
-        open ? 'translate-x-0' : 'translate-x-full'
-      }`}
+      className={embed
+        ? "w-full h-full bg-background flex flex-col overflow-hidden"
+        : "fixed bottom-20 right-4 w-[360px] h-[600px] bg-background border border-border rounded-xl shadow-2xl z-40 flex flex-col overflow-hidden"
+      }
     >
       <ChatHeader
         sessions={sessions}
