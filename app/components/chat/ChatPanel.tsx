@@ -1,0 +1,243 @@
+'use client';
+
+import { useEffect, useCallback, useRef } from 'react';
+import { useChat } from '@ai-sdk/react';
+import type { ToolUIPart, DynamicToolUIPart } from 'ai';
+import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai';
+import { useChatSessions } from '@/app/hooks/use-chat-sessions';
+import type { QuickAction } from '@/app/lib/types';
+
+import {
+  Conversation,
+  ConversationContent,
+  ConversationEmptyState,
+  ConversationScrollButton,
+} from '@/components/ai-elements/conversation';
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+} from '@/components/ai-elements/message';
+import {
+  Tool,
+  ToolHeader,
+  ToolContent,
+  ToolInput,
+  ToolOutput,
+} from '@/components/ai-elements/tool';
+import {
+  Confirmation,
+  ConfirmationRequest,
+  ConfirmationAccepted,
+  ConfirmationRejected,
+  ConfirmationActions,
+  ConfirmationAction,
+} from '@/components/ai-elements/confirmation';
+import {
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputFooter,
+  PromptInputSubmit,
+} from '@/components/ai-elements/prompt-input';
+
+import { ChatHeader } from './ChatHeader';
+import { QuickActions } from './QuickActions';
+
+interface ChatPanelProps {
+  open: boolean;
+  quickActions?: QuickAction[];
+}
+
+export function ChatPanel({ open, quickActions = [] }: ChatPanelProps) {
+  const {
+    sessions,
+    activeSessionId,
+    newChat,
+    switchSession,
+    deleteSession,
+    updateSessionTitle,
+    loadMessages,
+    persistMessages,
+  } = useChatSessions();
+
+  const {
+    messages,
+    setMessages,
+    sendMessage,
+    addToolApprovalResponse,
+    status,
+    stop,
+  } = useChat({
+    id: activeSessionId,
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+  });
+
+  const prevSessionRef = useRef<string>(activeSessionId);
+
+  useEffect(() => {
+    if (!activeSessionId) return;
+    const stored = loadMessages(activeSessionId);
+    setMessages(stored);
+    prevSessionRef.current = activeSessionId;
+  }, [activeSessionId, loadMessages, setMessages]);
+
+  useEffect(() => {
+    if (!activeSessionId || messages.length === 0) return;
+    persistMessages(activeSessionId, messages);
+
+    const firstUserMsg = messages.find(m => m.role === 'user');
+    if (firstUserMsg) {
+      const textPart = firstUserMsg.parts.find(p => p.type === 'text');
+      if (textPart && textPart.type === 'text') {
+        updateSessionTitle(activeSessionId, textPart.text);
+      }
+    }
+  }, [messages, activeSessionId, persistMessages, updateSessionTitle]);
+
+  const handleSend = useCallback(
+    (text: string) => { sendMessage({ text }); },
+    [sendMessage],
+  );
+
+  const handleNewChat = useCallback(() => {
+    if (activeSessionId && messages.length > 0) {
+      persistMessages(activeSessionId, messages);
+    }
+    newChat();
+  }, [activeSessionId, messages, persistMessages, newChat]);
+
+  const handleSwitchSession = useCallback(
+    (id: string) => {
+      if (activeSessionId && messages.length > 0) {
+        persistMessages(activeSessionId, messages);
+      }
+      switchSession(id);
+    },
+    [activeSessionId, messages, persistMessages, switchSession],
+  );
+
+  const isStreaming = status === 'streaming' || status === 'submitted';
+
+  return (
+    <div
+      className={`fixed top-0 right-0 h-full w-[400px] bg-background border-l border-border shadow-xl z-40 flex flex-col transition-transform duration-300 ${
+        open ? 'translate-x-0' : 'translate-x-full'
+      }`}
+    >
+      <ChatHeader
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        onNewChat={handleNewChat}
+        onSwitchSession={handleSwitchSession}
+        onDeleteSession={deleteSession}
+      />
+
+      <Conversation className="flex-1">
+        <ConversationContent>
+          {messages.length === 0 ? (
+            <ConversationEmptyState
+              title="How can I help you?"
+              description="Ask me anything or use the quick actions below."
+            />
+          ) : (
+            messages.map(message => (
+              <Message key={message.id} from={message.role}>
+                <MessageContent>
+                  {message.parts.map((part, i) => {
+                    if (part.type === 'text') {
+                      return (
+                        <MessageResponse key={`${message.id}-${i}`}>
+                          {part.text}
+                        </MessageResponse>
+                      );
+                    }
+
+                    if (part.type.startsWith('tool-') || part.type === 'dynamic-tool') {
+                      const toolPart = part as ToolUIPart | DynamicToolUIPart;
+                      const approval = 'approval' in toolPart ? toolPart.approval : undefined;
+                      const hasApproval = approval && toolPart.state === 'approval-requested';
+
+                      return (
+                        <div key={`${message.id}-${i}`}>
+                          <Tool defaultOpen={hasApproval || toolPart.state === 'output-available'}>
+                            <ToolHeader
+                              type={toolPart.type as ToolUIPart['type']}
+                              state={toolPart.state}
+                            />
+                            <ToolContent>
+                              <ToolInput input={toolPart.input} />
+                              {(toolPart.state === 'output-available' || toolPart.state === 'output-error') && (
+                                <ToolOutput
+                                  output={'output' in toolPart ? toolPart.output : undefined}
+                                  errorText={'errorText' in toolPart ? toolPart.errorText : undefined}
+                                />
+                              )}
+                            </ToolContent>
+                          </Tool>
+
+                          {approval && (
+                            <Confirmation approval={approval} state={toolPart.state}>
+                              <ConfirmationRequest>
+                                <p className="text-sm">Allow this tool to execute?</p>
+                                <ConfirmationActions>
+                                  <ConfirmationAction
+                                    variant="outline"
+                                    onClick={() => addToolApprovalResponse({ id: approval.id, approved: false })}
+                                  >
+                                    Deny
+                                  </ConfirmationAction>
+                                  <ConfirmationAction
+                                    onClick={() => addToolApprovalResponse({ id: approval.id, approved: true })}
+                                  >
+                                    Approve
+                                  </ConfirmationAction>
+                                </ConfirmationActions>
+                              </ConfirmationRequest>
+                              <ConfirmationAccepted>
+                                <p className="text-sm text-muted-foreground">Tool execution approved.</p>
+                              </ConfirmationAccepted>
+                              <ConfirmationRejected>
+                                <p className="text-sm text-muted-foreground">Tool execution denied.</p>
+                              </ConfirmationRejected>
+                            </Confirmation>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return null;
+                  })}
+                </MessageContent>
+              </Message>
+            ))
+          )}
+        </ConversationContent>
+        <ConversationScrollButton />
+      </Conversation>
+
+      <QuickActions
+        actions={quickActions}
+        disabled={isStreaming}
+        onAction={handleSend}
+      />
+
+      <div className="p-4 border-t border-border">
+        <PromptInput
+          onSubmit={({ text }) => {
+            if (text.trim()) handleSend(text);
+          }}
+        >
+          <PromptInputTextarea placeholder="How can I help you today?" />
+          <PromptInputFooter>
+            <div />
+            <PromptInputSubmit status={status} onStop={stop} />
+          </PromptInputFooter>
+        </PromptInput>
+      </div>
+
+      <div className="px-4 py-1 text-[10px] text-muted-foreground text-center">
+        This feature is in beta. Please review responses carefully.
+      </div>
+    </div>
+  );
+}
