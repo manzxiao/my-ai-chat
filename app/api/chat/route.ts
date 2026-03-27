@@ -80,11 +80,14 @@ const vertexAnthropic = createVertexAnthropic(sharedConfig);
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
 
+  const { tools, cleanup } = await getToolsForStream();
+
   const result = streamText({
     model: vertex("gemini-3-flash-preview"),
     messages: await convertToModelMessages(messages),
     stopWhen: stepCountIs(5),
-    tools: getToolsForStream(),
+    tools,
+    onFinish: cleanup,
   });
 
   return result.toUIMessageStreamResponse();

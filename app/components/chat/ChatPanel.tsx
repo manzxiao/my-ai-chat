@@ -125,7 +125,7 @@ export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelP
     <div
       className={embed
         ? "w-full h-full bg-background flex flex-col overflow-hidden"
-        : "fixed bottom-20 right-4 w-[360px] h-[600px] bg-background border border-border rounded-xl shadow-2xl z-40 flex flex-col overflow-hidden"
+        : "fixed bottom-20 right-4 w-[460px] h-[600px] bg-background border border-border rounded-xl shadow-2xl z-40 flex flex-col overflow-hidden"
       }
     >
       <ChatHeader
@@ -164,10 +164,18 @@ export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelP
                       return (
                         <div key={`${message.id}-${i}`}>
                           <Tool defaultOpen={hasApproval || toolPart.state === 'output-available'}>
-                            <ToolHeader
-                              type={toolPart.type as ToolUIPart['type']}
-                              state={toolPart.state}
-                            />
+                            {toolPart.type === 'dynamic-tool' ? (
+                              <ToolHeader
+                                type="dynamic-tool"
+                                state={toolPart.state}
+                                toolName={(toolPart as DynamicToolUIPart).toolName}
+                              />
+                            ) : (
+                              <ToolHeader
+                                type={toolPart.type as ToolUIPart['type']}
+                                state={toolPart.state}
+                              />
+                            )}
                             <ToolContent>
                               <ToolInput input={toolPart.input} />
                               {(toolPart.state === 'output-available' || toolPart.state === 'output-error') && (
@@ -219,11 +227,7 @@ export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelP
         <ConversationScrollButton />
       </Conversation>
 
-      <QuickActions
-        actions={quickActions}
-        disabled={isStreaming}
-        onAction={handleSend}
-      />
+
 
       <div className="p-4 border-t border-border">
         <PromptInput
@@ -239,9 +243,11 @@ export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelP
         </PromptInput>
       </div>
 
-      <div className="px-4 py-1 text-[10px] text-muted-foreground text-center">
-        This feature is in beta. Please review responses carefully.
-      </div>
+      <QuickActions
+        actions={quickActions}
+        disabled={isStreaming}
+        onAction={handleSend}
+      />
     </div>
   );
 }
