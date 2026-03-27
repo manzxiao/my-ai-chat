@@ -14,6 +14,8 @@ export interface ChatWidgetProps {
   defaultOpen?: boolean;
   /** Hide the floating toggle button (for iframe embed mode) */
   embed?: boolean;
+  /** Session ID for API authentication */
+  sessionId?: string;
 }
 
 /**
@@ -26,17 +28,18 @@ export function ChatWidget({
   quickActions = [],
   defaultOpen = false,
   embed = false,
+  sessionId,
 }: ChatWidgetProps) {
   const [open, setOpen] = useState(embed ? true : defaultOpen);
 
   if (embed) {
-    return <ChatPanel open={true} quickActions={quickActions} embed={true} />;
+    return <ChatPanel open={true} quickActions={quickActions} embed={true} sessionId={sessionId} />;
   }
 
   return (
     <>
       <FloatingToggle open={open} onClick={() => setOpen(o => !o)} />
-      <ChatPanel open={open} quickActions={quickActions} />
+      <ChatPanel open={open} quickActions={quickActions} sessionId={sessionId} />
     </>
   );
 }

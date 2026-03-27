@@ -78,9 +78,9 @@ const vertex = createVertex(sharedConfig);
 const vertexAnthropic = createVertexAnthropic(sharedConfig);
 
 export async function POST(req: Request) {
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const { messages, sessionId }: { messages: UIMessage[]; sessionId?: string } = await req.json();
 
-  const { tools, cleanup } = await getToolsForStream();
+  const { tools, cleanup } = await getToolsForStream({ sessionId });
 
   const result = streamText({
     model: vertex("gemini-3-flash-preview"),

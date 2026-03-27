@@ -49,6 +49,7 @@ function EmbedInner() {
       quickActions={quickActions}
       defaultOpen={defaultOpen}
       embed={embed}
+      sessionId={sessionId}
     />
   );
 }

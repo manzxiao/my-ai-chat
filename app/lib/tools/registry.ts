@@ -22,13 +22,18 @@ export interface MCPServerConfig {
 import { weatherTool } from './weather';
 import { convertFahrenheitToCelsiusTool } from './convert-temperature';
 import { jiraTicketsTool } from './jira-tickets';
+import { createAgentConfigTool } from './agent-config';
 
-/** Static (local) tools */
+/** Static (local) tools — tools that don't need request context */
 const staticTools: Record<string, ToolDefinition> = {
   weather: weatherTool,
   convertFahrenheitToCelsius: convertFahrenheitToCelsiusTool,
   jiraTickets: jiraTicketsTool,
 };
+
+export interface StreamContext {
+  sessionId?: string;
+}
 
 /**
  * MCP servers to connect to.
@@ -48,13 +53,17 @@ export const mcpServers: MCPServerConfig[] = [
  * Creates MCP clients, fetches their tools, and merges with static tools.
  * Returns { tools, cleanup } — call cleanup() after the stream finishes.
  */
-export async function getToolsForStream() {
+export async function getToolsForStream(context: StreamContext = {}) {
   const allTools: Record<string, Tool> = {};
 
   // Add static tools
   for (const [name, def] of Object.entries(staticTools)) {
     allTools[name] = def.tool;
   }
+
+  // Add context-aware tools
+  const agentConfig = createAgentConfigTool(context.sessionId);
+  allTools['agentConfig'] = agentConfig.tool;
 
   // Connect to MCP servers and collect their tools
   const clients: Awaited<ReturnType<typeof createMCPClient>>[] = [];

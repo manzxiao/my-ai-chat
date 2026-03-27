@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useMemo } from 'react';
 import { useChat } from '@ai-sdk/react';
 import type { ToolUIPart, DynamicToolUIPart } from 'ai';
-import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai';
+import { lastAssistantMessageIsCompleteWithApprovalResponses, DefaultChatTransport } from 'ai';
 import { useChatSessions } from '@/app/hooks/use-chat-sessions';
 import type { QuickAction } from '@/app/lib/types';
 import { Spinner } from '@/components/ui/spinner';
@@ -48,9 +48,10 @@ interface ChatPanelProps {
   open: boolean;
   quickActions?: QuickAction[];
   embed?: boolean;
+  sessionId?: string;
 }
 
-export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelProps) {
+export function ChatPanel({ open, quickActions = [], embed = false, sessionId }: ChatPanelProps) {
   const {
     sessions,
     activeSessionId,
@@ -62,6 +63,11 @@ export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelP
     persistMessages,
   } = useChatSessions();
 
+  const transport = useMemo(
+    () => new DefaultChatTransport({ body: sessionId ? { sessionId } : undefined }),
+    [sessionId],
+  );
+
   const {
     messages,
     setMessages,
@@ -71,6 +77,7 @@ export function ChatPanel({ open, quickActions = [], embed = false }: ChatPanelP
     stop,
   } = useChat({
     id: activeSessionId,
+    transport,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   });
 
