@@ -9,3 +9,8 @@ export interface QuickAction {
   label: string;
   prompt: string;
 }
+
+export interface AgentConfig {
+  quickActions: QuickAction[];
+  [key: string]: unknown;
+}
