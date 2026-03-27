@@ -24,26 +24,33 @@ function createSession(): ChatSession {
 export function useChatSessions() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let stored = getSessions();
-    if (stored.length === 0) {
-      const first = createSession();
-      stored = [first];
-      saveSessions(stored);
-    }
-    setSessions(stored);
-    setActiveSessionId(stored[0].id);
+    getSessions().then(stored => {
+      if (stored.length === 0) {
+        const first = createSession();
+        stored = [first];
+        saveSessions(stored);
+      }
+      setSessions(stored);
+      setActiveSessionId(stored[0].id);
+      setReady(true);
+    });
   }, []);
-
-  const activeSession = sessions.find(s => s.id === activeSessionId);
 
   const newChat = useCallback(() => {
     const session = createSession();
     setSessions(prev => {
-      const updated = enforceSessionLimit([session, ...prev]);
-      saveSessions(updated);
-      return updated;
+      const next = [session, ...prev];
+      enforceSessionLimit(next).then(limited => {
+        saveSessions(limited);
+        // If enforcement trimmed sessions, sync state
+        if (limited.length !== next.length) {
+          setSessions(limited);
+        }
+      });
+      return next;
     });
     setActiveSessionId(session.id);
     return session;
@@ -58,17 +65,20 @@ export function useChatSessions() {
       removeMessages(id);
       setSessions(prev => {
         const updated = prev.filter(s => s.id !== id);
-        saveSessions(updated);
         if (id === activeSessionId) {
           if (updated.length > 0) {
             setActiveSessionId(updated[0].id);
+            saveSessions(updated);
           } else {
             const fresh = createSession();
             const withFresh = [fresh];
             saveSessions(withFresh);
             setSessions(withFresh);
             setActiveSessionId(fresh.id);
+            return withFresh;
           }
+        } else {
+          saveSessions(updated);
         }
         return updated;
       });
@@ -86,7 +96,7 @@ export function useChatSessions() {
     });
   }, []);
 
-  const loadMessages = useCallback((sessionId: string): UIMessage[] => {
+  const loadMessages = useCallback(async (sessionId: string): Promise<UIMessage[]> => {
     return getMessages(sessionId);
   }, []);
 
@@ -97,7 +107,7 @@ export function useChatSessions() {
   return {
     sessions,
     activeSessionId,
-    activeSession,
+    ready,
     newChat,
     switchSession,
     deleteSession,
