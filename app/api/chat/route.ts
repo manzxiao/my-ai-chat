@@ -2,6 +2,10 @@ import { streamText, UIMessage, convertToModelMessages, stepCountIs } from "ai";
 import { createVertex } from "@ai-sdk/google-vertex";
 import { createVertexAnthropic } from "@ai-sdk/google-vertex/anthropic";
 
+import {
+  getStreamTextLifecycleDemoOptions,
+  logIncomingMessages,
+} from "@/app/lib/ai/lifecycle-demo-hooks";
 import { getToolsForStream } from "@/app/lib/tools/registry";
 
 // Load Google Cloud credentials from environment variables or JSON file
@@ -80,14 +84,22 @@ const vertexAnthropic = createVertexAnthropic(sharedConfig);
 export async function POST(req: Request) {
   const { messages, sessionId }: { messages: UIMessage[]; sessionId?: string } = await req.json();
 
+  logIncomingMessages(messages);
+
   const { tools, cleanup } = await getToolsForStream({ sessionId });
+
+  const { onFinish: lifecycleOnFinish, ...lifecycleDemo } = getStreamTextLifecycleDemoOptions();
 
   const result = streamText({
     model: vertex("gemini-3-flash-preview"),
     messages: await convertToModelMessages(messages),
     stopWhen: stepCountIs(5),
     tools,
-    onFinish: cleanup,
+    ...lifecycleDemo,
+    onFinish: async (event) => {
+      await lifecycleOnFinish?.(event);
+      await cleanup();
+    },
   });
 
   return result.toUIMessageStreamResponse();
