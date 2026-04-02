@@ -1,11 +1,9 @@
-import { streamText, UIMessage, convertToModelMessages, stepCountIs } from "ai";
+import { streamText, UIMessage, convertToModelMessages, pruneMessages, stepCountIs } from "ai";
 import { createVertex } from "@ai-sdk/google-vertex";
 import { createVertexAnthropic } from "@ai-sdk/google-vertex/anthropic";
 
-import {
-  getStreamTextLifecycleDemoOptions,
-  logIncomingMessages,
-} from "@/app/lib/ai/lifecycle-demo-hooks";
+import { getStreamTextLifecycleDemoOptions, logIncomingMessages } from "@/app/lib/ai/lifecycle-demo-hooks";
+import { getChatModelSpec } from "@/app/lib/chat-models";
 import { getToolsForStream } from "@/app/lib/tools/registry";
 
 // Load Google Cloud credentials from environment variables or JSON file
@@ -82,7 +80,8 @@ const vertex = createVertex(sharedConfig);
 const vertexAnthropic = createVertexAnthropic(sharedConfig);
 
 export async function POST(req: Request) {
-  const { messages, sessionId }: { messages: UIMessage[]; sessionId?: string } = await req.json();
+  const { messages, sessionId, modelId }: { messages: UIMessage[]; sessionId?: string; modelId?: string } =
+    await req.json();
 
   logIncomingMessages(messages);
 
@@ -90,9 +89,22 @@ export async function POST(req: Request) {
 
   const { onFinish: lifecycleOnFinish, ...lifecycleDemo } = getStreamTextLifecycleDemoOptions();
 
+  const spec = getChatModelSpec(modelId);
+  const languageModel = spec.provider === "gemini" ? vertex(spec.id) : vertexAnthropic(spec.id);
+
+  // Vercel AI SDK: shrink context before the model call — avoids exceeding context limits
+  // when long chats + large tool outputs accumulate (see pruneMessages + prepareStep in docs).
+  const modelMessages = await convertToModelMessages(messages);
+  const prunedMessages = pruneMessages({
+    messages: modelMessages,
+    reasoning: "before-last-message", // 保留最后一条消息的推理
+    toolCalls: "before-last-2-messages", // 保留最后两条工具调用的消息
+    emptyMessages: "remove", // 删除空消息
+  });
+
   const result = streamText({
-    model: vertex("gemini-3-flash-preview"),
-    messages: await convertToModelMessages(messages),
+    model: languageModel,
+    messages: prunedMessages,
     stopWhen: stepCountIs(5),
     tools,
     ...lifecycleDemo,

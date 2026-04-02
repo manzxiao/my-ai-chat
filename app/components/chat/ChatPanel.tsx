@@ -1,10 +1,16 @@
 'use client';
 
-import { useEffect, useCallback, useRef, useMemo } from 'react';
+import { useEffect, useCallback, useRef, useMemo, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
 import type { ToolUIPart, DynamicToolUIPart } from 'ai';
 import { lastAssistantMessageIsCompleteWithApprovalResponses, DefaultChatTransport } from 'ai';
 import { useChatSessions } from '@/app/hooks/use-chat-sessions';
+import {
+  CHAT_MODEL_OPTIONS,
+  DEFAULT_CHAT_MODEL_ID,
+  type ChatModelId,
+  isAllowedChatModelId,
+} from '@/app/lib/chat-models';
 import type { QuickAction } from '@/app/lib/types';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -63,9 +69,39 @@ export function ChatPanel({ open, quickActions = [], embed = false, sessionId }:
     persistMessages,
   } = useChatSessions();
 
+  const [modelId, setModelId] = useState<ChatModelId>(() => {
+    if (typeof window === 'undefined') return DEFAULT_CHAT_MODEL_ID;
+    const stored = window.localStorage.getItem('chat-demo-model-id');
+    return isAllowedChatModelId(stored) ? stored : DEFAULT_CHAT_MODEL_ID;
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem('chat-demo-model-id', modelId);
+  }, [modelId]);
+
+  /** Latest values for fetch body; updated in an effect to satisfy ref rules in React Compiler. */
+  const requestContextRef = useRef({ sessionId, modelId });
+  useEffect(() => {
+    requestContextRef.current = { sessionId, modelId };
+  }, [sessionId, modelId]);
+
   const transport = useMemo(
-    () => new DefaultChatTransport({ body: sessionId ? { sessionId } : undefined }),
-    [sessionId],
+    () =>
+      new DefaultChatTransport({
+        prepareSendMessagesRequest: ({ body, messages, id }) => {
+          const { sessionId: sid, modelId: mid } = requestContextRef.current;
+          return {
+            body: {
+              ...body,
+              messages,
+              id,
+              modelId: mid,
+              ...(sid ? { sessionId: sid } : {}),
+            },
+          };
+        },
+      }),
+    [],
   );
 
   const {
@@ -263,7 +299,25 @@ export function ChatPanel({ open, quickActions = [], embed = false, sessionId }:
         >
           <PromptInputTextarea placeholder="How can I help you today?" />
           <PromptInputFooter>
-            <div />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+              <span className="sr-only">Model</span>
+              <select
+                aria-label="Chat model"
+                className="max-w-[200px] rounded-md border border-input bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                disabled={isStreaming}
+                value={modelId}
+                onChange={e => {
+                  const v = e.target.value;
+                  if (isAllowedChatModelId(v)) setModelId(v);
+                }}
+              >
+                {CHAT_MODEL_OPTIONS.map(opt => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <PromptInputSubmit status={status} onStop={stop} />
           </PromptInputFooter>
         </PromptInput>
