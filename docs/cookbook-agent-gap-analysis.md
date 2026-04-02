@@ -3,7 +3,7 @@
 | 需求                   | 当前支持          | 说明                                                                             |
 | ---------------------- | ----------------- | -------------------------------------------------------------------------------- |
 | Multiple LLM           | ✅ 支持           | `vertex()` + `vertexAnthropic()`，可按需切换模型                                 |
-| Workflow               | ⚠️                | 需要时间调研                                                                     |
+| Workflow               | ✅ 可实现          | AI SDK 原生支持 5 种 workflow 模式，详见 `docs/workflow-research.md`              |
 | Stream output          | ✅ 支持           | `streamText` + SSE，已有 Thinking 指示器 + 打字动画                              |
 | Planning               | ⚠️ 有限           | 部分不支持 planning mode。可换用 Claude Sonnet 4等                               |
 | MCP service/client     | ✅ 支持           | 已集成 `@ai-sdk/mcp`，demo里registry 里有 DeepWiki MCP                           |
