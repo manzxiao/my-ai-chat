@@ -19,6 +19,7 @@ export interface MCPServerConfig {
  * Tool registry — import and register all tools here.
  * To add a new tool, create a file in this directory and add it to the `tools` object below.
  */
+import { getBigQueryMcpServerConfig } from './bigquery-mcp';
 import { weatherTool } from './weather';
 import { convertFahrenheitToCelsiusTool } from './convert-temperature';
 import { jiraTicketsTool } from './jira-tickets';
@@ -35,9 +36,11 @@ export interface StreamContext {
   sessionId?: string;
 }
 
+const bigQueryMcpServer = getBigQueryMcpServerConfig();
+
 /**
  * MCP servers to connect to.
- * Add your MCP server configs here.
+ * BigQuery MCP (Streamable HTTP) is appended when BIGQUERY_MCP_SERVICE_URL is set.
  */
 export const mcpServers: MCPServerConfig[] = [
   // DeepWiki — public MCP server for querying GitHub repo documentation
@@ -46,6 +49,7 @@ export const mcpServers: MCPServerConfig[] = [
     name: 'deepwiki',
     transport: { type: 'http', url: 'https://mcp.deepwiki.com/mcp' },
   },
+  ...(bigQueryMcpServer ? [bigQueryMcpServer] : []),
 ];
 
 /**
