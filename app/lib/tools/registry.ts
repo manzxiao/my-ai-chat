@@ -24,12 +24,14 @@ import { weatherTool } from './weather';
 import { convertFahrenheitToCelsiusTool } from './convert-temperature';
 import { jiraTicketsTool } from './jira-tickets';
 import { createAgentConfigTool } from './agent-config';
+import { ragSearchTool } from './rag-search';
 
 /** Static (local) tools — tools that don't need request context */
 const staticTools: Record<string, ToolDefinition> = {
   weather: weatherTool,
   convertFahrenheitToCelsius: convertFahrenheitToCelsiusTool,
   jiraTickets: jiraTicketsTool,
+  ragSearch: ragSearchTool,
 };
 
 export interface StreamContext {
