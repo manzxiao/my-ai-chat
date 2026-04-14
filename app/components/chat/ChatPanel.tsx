@@ -49,6 +49,7 @@ import {
 
 import { ChatHeader } from './ChatHeader';
 import { QuickActions } from './QuickActions';
+import { KnowledgeBase } from './KnowledgeBase';
 
 interface ChatPanelProps {
   open: boolean;
@@ -299,9 +300,11 @@ export function ChatPanel({ open, quickActions = [], embed = false, sessionId }:
         >
           <PromptInputTextarea placeholder="How can I help you today?" />
           <PromptInputFooter>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
-              <span className="sr-only">Model</span>
-              <select
+            <div className="flex items-center gap-2">
+              <KnowledgeBase />
+              <label className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+                <span className="sr-only">Model</span>
+                <select
                 aria-label="Chat model"
                 className="max-w-[200px] rounded-md border border-input bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                 disabled={isStreaming}
@@ -317,7 +320,8 @@ export function ChatPanel({ open, quickActions = [], embed = false, sessionId }:
                   </option>
                 ))}
               </select>
-            </label>
+              </label>
+            </div>
             <PromptInputSubmit status={status} onStop={stop} />
           </PromptInputFooter>
         </PromptInput>
