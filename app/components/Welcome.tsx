@@ -37,7 +37,7 @@ export function Welcome({ onOpenChat }: WelcomeProps) {
             <Sparkles className="size-8 text-primary" />
           </div>
           <h1 className="text-4xl font-bold tracking-tight">
-            Welcome to AI Chat
+            Hello Chat
           </h1>
           <p className="text-lg text-muted-foreground max-w-md mx-auto">
             Your intelligent assistant is ready to help. Start a conversation or
