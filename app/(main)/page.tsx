@@ -12,7 +12,7 @@ const quickActions = [
 export default function Page() {
   return (
     <div className="min-h-screen p-8">
-      <h1 className="text-2xl font-bold mb-4">My App</h1>
+      <h1 className="text-2xl font-bold mb-4">Hello World</h1>
       <p className="text-muted-foreground">
         Click the button in the bottom-right corner to open the assistant.
       </p>
