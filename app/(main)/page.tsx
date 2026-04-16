@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { ChatWidget } from '@/app/components/chat';
+import { Welcome } from '@/app/components/Welcome';
 
 const quickActions = [
   { label: 'Generate CSV', prompt: 'Generate a CSV file from the current data' },
@@ -10,14 +12,16 @@ const quickActions = [
 ];
 
 export default function Page() {
-  return (
-    <div className="min-h-screen p-8">
-      <h1 className="text-2xl font-bold mb-4">My App</h1>
-      <p className="text-muted-foreground">
-        Click the button in the bottom-right corner to open the assistant.
-      </p>
+  const [chatOpen, setChatOpen] = useState(false);
 
-      <ChatWidget quickActions={quickActions} />
-    </div>
+  return (
+    <>
+      <Welcome onOpenChat={() => setChatOpen(true)} />
+      <ChatWidget
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        quickActions={quickActions}
+      />
+    </>
   );
 }
